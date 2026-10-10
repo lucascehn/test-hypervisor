@@ -1,4 +1,5 @@
 #include <Hypervisor/Hypervisor.h>
+#include <assert.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -68,8 +69,9 @@ int main()
 
     // ARM64 instructions are always 32 bits.
     uint32_t *ram_ptr = (uint32_t *)ptr;
+    ram_ptr[0] = 0xD2800540; // MOV X0, #42
     // Trap out of guest and back to us, the hypervisor.
-    ram_ptr[0] = 0xD4000002; // HVC #0
+    ram_ptr[1] = 0xD4000002; // HVC #0
 
     hv_return_t map_result = hv_vm_map(ptr, RAM_IPA, RAM_SIZE, HV_MEMORY_READ | HV_MEMORY_WRITE | HV_MEMORY_EXEC);
     printf("vm map result: %s\n", hv_strerror(map_result));
@@ -88,6 +90,13 @@ int main()
 
     hv_return_t vcpu_run_result = hv_vcpu_run(vcpu);
     printf("vcpu run result: %s\n", hv_strerror(vcpu_run_result));
+
+    uint64_t x0_value;
+    hv_return_t hv_vcpu_get_x0_result = hv_vcpu_get_reg(vcpu, HV_REG_X0, &x0_value);
+    printf("vcpu get x0 result: %s\n", hv_strerror(hv_vcpu_get_x0_result));
+    // Should be 42!
+    assert(x0_value == 42);
+    printf("vcpu x0 value: %llu\n", x0_value);
 
     hv_exit_reason_t exit_reason = vcpu_exit->reason;
     printf("vcpu exit reason: %s\n", hv_exit_reason_str(exit_reason));

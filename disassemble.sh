@@ -1,0 +1,1 @@
+clang -c guest.s -o guest.o && objdump -d guest.o
